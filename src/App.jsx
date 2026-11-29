@@ -16,6 +16,7 @@ import Mates from './screens/Mates.jsx';
 import Account from './screens/Account.jsx';
 import Bag from './screens/Bag.jsx';
 import { CLUBS } from './bag.js';
+import { catchUpHole } from './scoring.js';
 import Tabs from './Tabs.jsx';
 import Celebrate from './Celebrate.jsx';
 import Confirm from './Confirm.jsx';
@@ -75,14 +76,36 @@ export default function App() {
   const round = roundId ? rounds.find((r) => r.id === roundId) : null;
   const starter = !!(round && user && round.ownerId === user.uid);
 
+  // Opening a round, or coming back to the app, catches this phone up with the hole the
+  // others have scored to. It keeps watching for a few seconds because the newest scores
+  // can arrive just after the app wakes up, and stops as soon as you change hole yourself.
+  const catchUp = useRef(null);
+  const [, setWoke] = useState(0);
+  const startCatchUp = useCallback((id) => {
+    catchUp.current = { id, until: Date.now() + 8000 };
+    setWoke((n) => n + 1); // look again now, even if no new scores arrive
+  }, []);
+  useEffect(() => {
+    const c = catchUp.current;
+    if (!c || !round || view !== 'round' || c.id !== round.id || Date.now() > c.until) return;
+    const h = catchUpHole(round);
+    if (h > round.hole) updateRound((x) => { x.hole = h; }, true);
+  });
+  useEffect(() => {
+    const wake = () => { if (document.visibilityState === 'visible' && roundId) startCatchUp(roundId); };
+    document.addEventListener('visibilitychange', wake);
+    return () => document.removeEventListener('visibilitychange', wake);
+  }, [roundId, startCatchUp]);
+
   function go(v) { setView(v); window.scrollTo(0, 0); }
 
   // Copy, change, then save only what changed. The new copy is used straight away,
   // before Firebase reports it back.
-  function updateRound(fn) {
+  function updateRound(fn, auto = false) {
     const before = roundsRef.current.find((x) => x.id === roundId);
     const after = structuredClone(before);
     fn(after);
+    if (!auto && after.hole !== before.hole) catchUp.current = null;
     saveRoundChanges(user, before, after);
     roundsRef.current = roundsRef.current.map((x) => (x.id === roundId ? after : x));
     setRounds(roundsRef.current);
@@ -197,6 +220,7 @@ export default function App() {
 
   function openJoined(id) {
     setRoundId(id);
+    startCatchUp(id);
     go('round');
   }
 
@@ -263,7 +287,7 @@ export default function App() {
         onNew={() => go('setup')}
         onJoin={() => go('join')}
         onUpgrade={() => go('upgrade')}
-        onOpen={(r) => { setRoundId(r.id); go(r.done ? 'summary' : 'round'); }}
+        onOpen={(r) => { setRoundId(r.id); startCatchUp(r.id); go(r.done ? 'summary' : 'round'); }}
         onStats={() => go('stats')}
         onMe={() => go('account')}
         onBag={() => go('bag')}
