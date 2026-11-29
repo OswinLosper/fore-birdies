@@ -324,3 +324,11 @@ tr.pts-row td:first-child { font-weight: 700; font-size: 12px; color: var(--mute
 .club svg{flex:none;color:var(--green)}
 :root[data-theme="dark"] .club svg{color:var(--ink)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .club svg{color:var(--ink)}}
+
+/* Mulligans: a small count in setup, and a tap per player on each hole. */
+.mini-stepper { display: flex; align-items: center; gap: 10px; }
+.mini-stepper b { min-width: 24px; text-align: center; font-size: 18px; }
+.chip.mull { grid-column: 1/-1; justify-self: start; min-height: 40px; font-size: 14px; }
+.chip.mull .mull-left { font-weight: 600; color: var(--muted); }
+.chip.mull:disabled { opacity: .55; cursor: default; }
+.mull-mark { font-size: 9px; font-weight: 800; color: var(--muted); margin-left: 1px; }

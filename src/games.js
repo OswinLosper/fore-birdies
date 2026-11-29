@@ -4,16 +4,24 @@ import { received, stablefordPoints } from './scoring.js';
 //   games = { skins, nassau, better, ctp }   which ones are on
 //   teams = [[p, p], ...]                     better ball pairs (player indexes)
 //   ctp   = { [hole]: p }                     closest to the pin per par 3, -1 = nobody on the green
+//   mulls = [n, ...]                          mulligans each player gets for the round
+//   mull  = [[bool per hole], ...]            where each player took one (at most one a hole)
 // Everything else is worked out from the scores. A hole only counts once every player
 // involved has a score on it: nothing is decided on a guess.
 
-export const GAMES = ['skins', 'nassau', 'better', 'ctp'];
-export const GAME_NAMES = { skins: 'Skins', nassau: 'Nassau', better: 'Better ball', ctp: 'Closest to the pin' };
+export const GAMES = ['skins', 'nassau', 'better', 'ctp', 'mulligans'];
+export const GAME_NAMES = { skins: 'Skins', nassau: 'Nassau', better: 'Better ball', ctp: 'Closest to the pin', mulligans: 'Mulligans' };
+export const MULLS_DEFAULT = 1;
+export const MULLS_MAX = 18;
+// Setup keeps each player's mulligans by name, so adding or removing players never mixes them up.
+export const mullsFor = (byName, player) => byName?.[player.trim().toLowerCase()] ?? MULLS_DEFAULT;
 
 export const par3s = (r) => r.pars.map((p, h) => (p === 3 ? h : -1)).filter((h) => h >= 0);
 
 // Why a game can't be played with this setup, or null when it can.
 export function unavailable(game, { players, holes, pars }) {
+  // Mulligans are a count each player keeps, so they work on your own too.
+  if (game === 'mulligans') return null;
   if (players < 2) return 'Needs 2 or more players.';
   if (game === 'nassau' && holes !== 18) return 'Needs an 18-hole round.';
   if (game === 'better' && (players < 4 || players % 2)) return 'Needs 4, 6 or 8 players.';
@@ -131,6 +139,15 @@ export function closest(r) {
   return { won, open };
 }
 
+// Mulligans per player: how many they get, how many they've used, and on which holes.
+export function mulligans(r) {
+  return r.players.map((_, p) => {
+    const holes = (r.mull?.[p] || []).map((m, h) => (m ? h : -1)).filter((h) => h >= 0);
+    const allowed = r.mulls?.[p] ?? 0;
+    return { allowed, used: holes.length, left: Math.max(0, allowed - holes.length), holes };
+  });
+}
+
 // Lines for the share message.
 export function gamesText(r) {
   const lines = [];
@@ -152,6 +169,9 @@ export function gamesText(r) {
     const c = closest(r);
     lines.push('Closest to the pin: ' + (c.won.some((x) => x)
       ? r.players.map((n, p) => (c.won[p] ? n + ' ' + c.won[p] : null)).filter(Boolean).join(', ') : 'nobody yet'));
+  }
+  if (on(r, 'mulligans')) {
+    lines.push('Mulligans used: ' + mulligans(r).map((m, p) => r.players[p] + ' ' + m.used + ' of ' + m.allowed).join(', '));
   }
   return lines;
 }

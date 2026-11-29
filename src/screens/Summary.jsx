@@ -88,6 +88,7 @@ export default function Summary({ round: r, starter, user, mates, crews, onAddMa
                       return (
                         <td key={i} className={s != null && s < par ? 'under' : undefined}>
                           {s == null ? '–' : s}{extra > 0 && <sup className="dots">{'●'.repeat(extra)}</sup>}
+                          {r.mull?.[p]?.[i] && <sup className="mull-mark" aria-label="mulligan taken">M</sup>}
                         </td>
                       );
                     })}

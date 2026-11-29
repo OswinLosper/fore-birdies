@@ -3,6 +3,7 @@ import Header from '../Header.jsx';
 import CodeBar from '../CodeBar.jsx';
 import Distance from '../Distance.jsx';
 import GameLines from '../GameLines.jsx';
+import { on, mulligans } from '../games.js';
 import { label, totalText, holeDone, stablefordPoints, received, pts } from '../scoring.js';
 
 // A score of null means "not entered yet". It shows as par, but is only saved when the
@@ -28,6 +29,15 @@ export default function Round({ round: r, me, bag, onChange, onNext, onExit, onC
       if (x.cheered) x.cheered[h] = false;
     });
   }
+  // Taking a mulligan saves the score shown (par until changed), so the mark has a score to sit on.
+  function toggleMull(p) {
+    onChange((x) => {
+      x.mull = x.mull || x.players.map(() => x.pars.map(() => false));
+      x.mull[p][h] = !x.mull[p][h];
+      if (x.scores[p][h] == null) x.scores[p][h] = par;
+    });
+  }
+  const mulls = on(r, 'mulligans') ? mulligans(r) : null;
   const goTo = (i) => { onChange((x) => { x.hole = i; }); window.scrollTo(0, 0); };
 
   return (
@@ -83,6 +93,17 @@ export default function Round({ round: r, me, bag, onChange, onNext, onExit, onC
                   : label(s, par) + (r.format === 'stableford' ? ', ' + pts(stablefordPoints(s, par, extra)) : extra ? ', net ' + (s - extra) : '')}
                 {other && <span className="changed">Changed by {other}</span>}
               </div>
+              {mulls && (() => {
+                const here = !!r.mull?.[p]?.[h];
+                const left = mulls[p].left;
+                return (
+                  <button className="chip mull" type="button" aria-pressed={here} disabled={!here && left === 0}
+                    onClick={() => toggleMull(p)}>
+                    {here ? 'Mulligan taken' : left === 0 ? 'No mulligans left' : 'Mulligan'}
+                    <span className="mull-left">{here ? left + ' left · tap to undo' : left > 0 ? left + ' left' : ''}</span>
+                  </button>
+                );
+              })()}
             </div>
           );
         })}
