@@ -66,6 +66,16 @@ export function holeDone(r, h) {
   return r.scores.every((row) => row[h] != null);
 }
 
+// The hole to show when a round is opened, so a phone that was put away catches up with
+// whoever kept scoring: the furthest hole anyone has a score on, or the one after it once
+// everyone has a score there. Never earlier than the hole this phone was already on.
+export function catchUpHole(r) {
+  let far = -1;
+  r.scores.forEach((row) => row.forEach((s, h) => { if (s != null && h > far) far = h; }));
+  const next = far >= 0 && holeDone(r, far) ? far + 1 : far;
+  return Math.max(r.hole || 0, Math.min(Math.max(next, 0), r.pars.length - 1));
+}
+
 export function leaderboard(r) {
   const stab = r.format === 'stableford';
   const rows = r.players.map((name, p) => ({ name, p, st: stats(r, p) }));
