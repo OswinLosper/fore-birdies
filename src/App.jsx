@@ -15,6 +15,8 @@ import Stats from './screens/Stats.jsx';
 import Mates from './screens/Mates.jsx';
 import Account from './screens/Account.jsx';
 import Bag from './screens/Bag.jsx';
+import MapCourse from './screens/MapCourse.jsx';
+import { isOwner } from './owner.js';
 import { CLUBS } from './bag.js';
 import { catchUpHole } from './scoring.js';
 import { mullsFor } from './games.js';
@@ -38,6 +40,8 @@ export default function App() {
   const [crews, setCrews] = useState([]);
   const [bag, setBag] = useState({});
   const [photo, setPhoto] = useState(null);
+  // Only the app's owner gets the Map a course screen.
+  const [owner, setOwner] = useState(false);
   // Latest rounds, so callbacks that run later (after the birdie screen) never work on a stale copy.
   const roundsRef = useRef(rounds);
   const [joinCode] = useState(codeFromLink);
@@ -97,6 +101,13 @@ export default function App() {
     document.addEventListener('visibilitychange', wake);
     return () => document.removeEventListener('visibilitychange', wake);
   }, [roundId, startCatchUp]);
+
+  useEffect(() => {
+    let live = true;
+    setOwner(false);
+    isOwner(user).then((yes) => { if (live) setOwner(yes); });
+    return () => { live = false; };
+  }, [user?.email]);
 
   function go(v) { setView(v); window.scrollTo(0, 0); }
 
@@ -277,6 +288,8 @@ export default function App() {
     );
   } else if (view === 'bag' && !user.guest) {
     screen = <Bag user={user} bag={bag} onBack={() => go('home')} />;
+  } else if (view === 'mapcourse' && owner) {
+    screen = <MapCourse me={user} courses={courses} onBack={() => go('home')} />;
   } else if (view === 'mates' && !user.guest) {
     screen = <Mates user={user} mates={mates} crews={crews} onAsk={setAsking} />;
   } else if (view === 'stats') {
@@ -294,6 +307,7 @@ export default function App() {
         onStats={() => go('stats')}
         onMe={() => go('account')}
         onBag={() => go('bag')}
+        onMapCourse={owner ? () => go('mapcourse') : null}
       />
     );
   }
