@@ -52,7 +52,7 @@ export default function Home({ rounds, user, photo, onNew, onJoin, onOpen, onSta
           </button>
         </div>
       )}
-      {!user.guest && import.meta.env.VITE_ESRI_KEY && (
+      {onMapCourse && import.meta.env.VITE_ESRI_KEY && (
         <button className="item" type="button" style={{ marginTop: 10 }} onClick={onMapCourse}>
           <span><strong>Map a course</strong><small>Tap each green on the satellite photo, so everyone gets distances there</small></span>
           <span className="chev" aria-hidden="true">›</span>
