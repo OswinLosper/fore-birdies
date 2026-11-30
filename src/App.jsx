@@ -17,6 +17,7 @@ import Account from './screens/Account.jsx';
 import Bag from './screens/Bag.jsx';
 import { CLUBS } from './bag.js';
 import { catchUpHole } from './scoring.js';
+import { mullsFor } from './games.js';
 import Tabs from './Tabs.jsx';
 import Celebrate from './Celebrate.jsx';
 import Confirm from './Confirm.jsx';
@@ -135,6 +136,8 @@ export default function App() {
       si: d.si.some((x) => x != null) ? d.si.slice() : null, hcps: hcps.some((x) => x > 0) ? hcps : null,
       format: d.format, players,
       games: Object.keys(d.games).length ? d.games : null, teams: d.teams || null, ctp: {},
+      mulls: d.games.mulligans ? players.map((p) => mullsFor(d.mulls, p)) : null,
+      mull: players.map(() => d.pars.map(() => false)),
       scores: players.map(() => d.pars.map(() => null)), by: players.map(() => d.pars.map(() => null)),
       hole: 0, done: false, date: Date.now(), cheered: {},
     };

@@ -57,6 +57,19 @@ const HELP = {
       <p>A count per player, for example “Lee 2, Sam 1”.</p>
     </>
   ),
+  mulligans: (
+    <>
+      <p>A mulligan is a do-over: hit a bad shot, play it again with no penalty. Agree before you tee off how many each player gets for the round.</p>
+      <h3>Setting it up</h3>
+      <p>Each player can get a different number, for example 3 for a beginner and 1 for the low handicapper.</p>
+      <h3>On each hole</h3>
+      <p>Tap <b>Mulligan</b> under a player’s score when they take one. It shows how many they have left. One a hole at most, and tap again to undo.</p>
+      <h3>Scores</h3>
+      <p>A mulligan doesn’t change the score. Enter the strokes as played, counting the replayed shot and not the bad one.</p>
+      <h3>At the end</h3>
+      <p>How many each player used and on which holes, for example “Sam 2 of 3, holes 4 and 11”.</p>
+    </>
+  ),
 };
 
 export default function GameHelp({ game, onClose }) {

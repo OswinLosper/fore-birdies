@@ -1,4 +1,4 @@
-import { on, skins, nassau, sides, matchText, betterBall, closest, NASSAU } from './games.js';
+import { on, skins, nassau, sides, matchText, betterBall, closest, mulligans, NASSAU } from './games.js';
 
 const total = (r, x) => (r.format === 'stableford' ? x + (x === 1 ? ' pt' : ' pts') : x);
 
@@ -94,6 +94,17 @@ export function GameResults({ round: r }) {
           </div>
         );
       })()}
+      {on(r, 'mulligans') && (
+        <div className="card game-card">
+          <h3>Mulligans</h3>
+          {mulligans(r).map((m, p) => (
+            <p key={p} className="gline">
+              <span>{r.players[p]}{m.holes.length > 0 && <small className="muted"> {m.holes.length === 1 ? 'hole ' : 'holes '}{m.holes.map((h) => h + 1).join(', ')}</small>}</span>
+              <b>{m.used} of {m.allowed}</b>
+            </p>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

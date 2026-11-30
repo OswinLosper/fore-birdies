@@ -8,10 +8,11 @@ import { fill } from './storage.js';
 // Firestore layout
 //   rounds/{id}                 { ownerId, memberIds[], memberNames{uid:name}, claims{uid:player},
 //                                 code, course, courseRef?, pars[], si[]?, hcps[]?, format, players[], scores{}, done, date,
-//                                 games{}?, team[]?, ctp{}? }
+//                                 games{}?, team[]?, ctp{}?, mulls[]? }
 // si = stroke index per hole (null where unknown), hcps = playing handicap per player (0 = none).
 // games, team, ctp = side games (see games.js). team = each player's better ball team number
 // (Firestore can't store the pairs as nested lists). ctp.{hole} is set by anyone in the round.
+// mulls = mulligans each player gets, set by the starter.
 //   codes/{CODE}                { roundId, ownerId }   so mates can find a round by its join code
 //   users/{uid}/courses/{id}    { name, pars[], si[]?, courseRef? }
 //   users/{uid}/mates/{id}      { name, hcp }          people you play with, private to you
@@ -21,8 +22,9 @@ import { fill } from './storage.js';
 // courseRef is the course's id on the South African course list (public/courses), for distances.
 //   greens/{courseKey}/holes/{n} { lat, lon, by, byName, at }   a green a player saved by standing on it,
 //                                 shared with everyone who plays that course (see greenKey)
-// Each score is its own field, "scores.p{player}h{hole}" = { s, by, byName }, so two phones
+// Each score is its own field, "scores.p{player}h{hole}" = { s, by, byName, m? }, so two phones
 // changing different scores never clash, and the same score resolves to the last save.
+// m: true = the player took a mulligan on that hole (it doesn't change the score).
 // Which hole you're on and which birdies were cheered belong to this phone only (localStorage).
 
 const UI_KEY = 'fore-birdies-ui';
@@ -48,11 +50,13 @@ function toRound(id, d, ui, pending = false) {
   const cell = (p, h) => d.scores?.[scoreKey(p, h)];
   const scores = d.players.map((_, p) => d.pars.map((__, h) => cell(p, h)?.s ?? null));
   const by = d.players.map((_, p) => d.pars.map((__, h) => (cell(p, h) ? { uid: cell(p, h).by, name: cell(p, h).byName } : null)));
+  // A mulligan is kept with the score it belongs to (m: true), so any player can mark one.
+  const mull = d.players.map((_, p) => d.pars.map((__, h) => !!cell(p, h)?.m));
   return {
     id, ownerId: d.ownerId, code: d.code || null, claims: d.claims || {}, memberNames: d.memberNames || {},
     course: d.course, courseRef: d.courseRef || null, pars: d.pars, si: d.si || null, hcps: d.hcps || null,
     format: d.format, players: d.players,
-    games: d.games || null, teams: teamPairs(d.team), ctp: d.ctp || {},
+    games: d.games || null, teams: teamPairs(d.team), ctp: d.ctp || {}, mulls: d.mulls || null, mull,
     scores, by, pending, done: !!d.done, date: d.date,
     hole: Math.min(ui?.hole ?? 0, d.pars.length - 1), cheered: ui?.cheered || {},
     crew: ui?.crew || null, askedMates: !!ui?.askedMates,
@@ -169,7 +173,7 @@ export function createRound(user, r) {
     ownerId: user.uid, memberIds: [user.uid], memberNames: { [user.uid]: user.name }, claims: r.claims,
     code: r.code, course: r.course, courseRef: r.courseRef || null, pars: r.pars, si: r.si || null, hcps: r.hcps || null,
     format: r.format, games: r.games || null, team: teamNumbers(r.teams, r.players.length), ctp: {},
-    players: r.players, scores: {}, done: false, date: r.date, createdAt: serverTimestamp(),
+    mulls: r.mulls || null, players: r.players, scores: {}, done: false, date: r.date, createdAt: serverTimestamp(),
   });
   batch.set(doc(db, 'codes', r.code), { roundId: r.id, ownerId: user.uid });
   queued(batch.commit());
@@ -211,8 +215,9 @@ export function leaveRound(user, id) {
 export function saveRoundChanges(user, before, after) {
   const patch = {};
   after.scores.forEach((row, p) => row.forEach((s, h) => {
-    if (s != null && s !== before.scores[p][h]) {
-      patch['scores.' + scoreKey(p, h)] = { s, by: user.uid, byName: user.name };
+    const m = !!after.mull?.[p]?.[h];
+    if (s != null && (s !== before.scores[p][h] || m !== !!before.mull?.[p]?.[h])) {
+      patch['scores.' + scoreKey(p, h)] = { s, by: user.uid, byName: user.name, ...(m ? { m: true } : {}) };
       after.by[p][h] = { uid: user.uid, name: user.name };
     }
   }));

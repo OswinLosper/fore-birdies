@@ -1,7 +1,7 @@
 // Run with `npm test`. The examples are the ones in plans/side-games/BRIEF.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { skins, nassau, betterBall, closest, matchText, sides, unavailable } from './games.js';
+import { skins, nassau, betterBall, closest, matchText, sides, unavailable, mulligans, gamesText } from './games.js';
 
 const round = (scores, extra = {}) => ({
   players: scores.map((_, i) => 'P' + i), pars: scores[0].map(() => 4), format: 'stroke', scores, ...extra,
@@ -82,4 +82,18 @@ test('which games a setup allows', () => {
   assert.equal(unavailable('ctp', { players: 3, holes: 9, pars: [4, 5] }), 'Needs a par 3.');
   assert.equal(unavailable('skins', { players: 1, holes: 18, pars }), 'Needs 2 or more players.');
   assert.equal(unavailable('better', { players: 4, holes: 9, pars }), null);
+});
+
+test('mulligans count what each player has used and has left', () => {
+  const r = {
+    players: ['Sam', 'Lee'], pars: [4, 3, 5], games: { mulligans: true }, mulls: [2, 1],
+    mull: [[true, false, true], [false, false, false]], scores: [[4, 3, 5], [4, 3, 5]],
+  };
+  assert.deepEqual(mulligans(r), [
+    { allowed: 2, used: 2, left: 0, holes: [0, 2] },
+    { allowed: 1, used: 0, left: 1, holes: [] },
+  ]);
+  assert.ok(gamesText(r).includes('Mulligans used: Sam 2 of 2, Lee 0 of 1'));
+  // Works for a player on their own, unlike the head-to-head games.
+  assert.equal(unavailable('mulligans', { players: 1, holes: 9, pars: [4] }), null);
 });

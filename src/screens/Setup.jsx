@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Header from '../Header.jsx';
 import { fill } from '../storage.js';
 import { courseIndex, courseHoles, hereOnce, metres } from '../geo.js';
-import { GAMES, GAME_NAMES, unavailable } from '../games.js';
+import { GAMES, GAME_NAMES, unavailable, mullsFor, MULLS_MAX } from '../games.js';
 import GameHelp from '../GameHelp.jsx';
 import { sameName, mateNamed, crewMates, cardNamesClash } from '../mates.js';
 
@@ -35,7 +35,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
     courseId: null, courseRef: null, course: '', pars: fill(18, 4), si: fill(18, null), format: 'stroke',
     players: [you || 'You', ''], hcps: [loadHcps()[(you || '').toLowerCase()] || 0, 0],
     // Side games switched on, and each player's better ball team (null = paired in order).
-    games: {}, team: [null, null],
+    games: {}, team: [null, null], mulls: {},
     // The crew picked last, so the end of the round can offer to add new faces to it.
     crew: null, saveNew: true,
   }));
@@ -362,6 +362,26 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
               </div>
             );
           })}
+          {d.games.mulligans && named.length > 0 && (
+            <div className="stack">
+              <p className="hint">How many mulligans each player gets for the round. One a hole at most.</p>
+              {named.map((i) => {
+                const name = d.players[i].trim();
+                const n = mullsFor(d.mulls, name);
+                const setN = (v) => setD((old) => ({ ...old, mulls: { ...old.mulls, [name.toLowerCase()]: Math.min(MULLS_MAX, Math.max(0, v)) } }));
+                return (
+                  <div key={i} className="team-row">
+                    <span>{name}</span>
+                    <div className="mini-stepper">
+                      <button className="chip" type="button" aria-label={'One less mulligan for ' + name} disabled={n === 0} onClick={() => setN(n - 1)}>{'−'}</button>
+                      <b aria-label={name + ' gets ' + n + (n === 1 ? ' mulligan' : ' mulligans')}>{n}</b>
+                      <button className="chip" type="button" aria-label={'One more mulligan for ' + name} disabled={n === MULLS_MAX} onClick={() => setN(n + 1)}>+</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {d.games.better && !unavailable('better', setup) && (
             <div className="stack">
               <p className="hint">Better ball teams. Players are paired in order; tap a team to move someone.</p>
