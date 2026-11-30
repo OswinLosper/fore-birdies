@@ -15,6 +15,7 @@ import Stats from './screens/Stats.jsx';
 import Mates from './screens/Mates.jsx';
 import Account from './screens/Account.jsx';
 import Bag from './screens/Bag.jsx';
+import MapCourse from './screens/MapCourse.jsx';
 import { CLUBS } from './bag.js';
 import { catchUpHole } from './scoring.js';
 import { mullsFor } from './games.js';
@@ -277,6 +278,8 @@ export default function App() {
     );
   } else if (view === 'bag' && !user.guest) {
     screen = <Bag user={user} bag={bag} onBack={() => go('home')} />;
+  } else if (view === 'mapcourse' && !user.guest) {
+    screen = <MapCourse me={user} courses={courses} onBack={() => go('home')} />;
   } else if (view === 'mates' && !user.guest) {
     screen = <Mates user={user} mates={mates} crews={crews} onAsk={setAsking} />;
   } else if (view === 'stats') {
@@ -294,6 +297,7 @@ export default function App() {
         onStats={() => go('stats')}
         onMe={() => go('account')}
         onBag={() => go('bag')}
+        onMapCourse={() => go('mapcourse')}
       />
     );
   }

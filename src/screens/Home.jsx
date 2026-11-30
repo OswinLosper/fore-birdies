@@ -8,7 +8,7 @@ import { myStats } from '../stats.js';
 // A round still being played that started in the last 12 hours, so old unfinished rounds don't nag.
 const LIVE = 12 * 60 * 60 * 1000;
 
-export default function Home({ rounds, user, photo, onNew, onJoin, onOpen, onStats, onUpgrade, onMe, onBag }) {
+export default function Home({ rounds, user, photo, onNew, onJoin, onOpen, onStats, onUpgrade, onMe, onBag, onMapCourse }) {
   const sorted = rounds.slice().sort((a, b) => b.date - a.date);
   const live = sorted.find((r) => !r.done && Date.now() - r.date < LIVE);
   // Your numbers in the banner, once you've finished a round. Tapping them opens Stats.
@@ -51,6 +51,12 @@ export default function Home({ rounds, user, photo, onNew, onJoin, onOpen, onSta
             Join a mate’s round
           </button>
         </div>
+      )}
+      {!user.guest && import.meta.env.VITE_ESRI_KEY && (
+        <button className="item" type="button" style={{ marginTop: 10 }} onClick={onMapCourse}>
+          <span><strong>Map a course</strong><small>Tap each green on the satellite photo, so everyone gets distances there</small></span>
+          <span className="chev" aria-hidden="true">›</span>
+        </button>
       )}
       {user.guest && (
         <section className="guest" style={{ marginTop: 14 }}>
