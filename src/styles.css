@@ -92,6 +92,7 @@ input[type=text]:focus,input[type=email]:focus,input[type=password]:focus{border
 .ptotal{font-size:14px;color:var(--muted);font-weight:700}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{width:52px;height:52px;border-radius:50%;border:none;background:var(--green-soft);font-size:28px;font-weight:800;cursor:pointer;line-height:1}
+.stepper button:disabled{opacity:.35;cursor:default}
 .score{width:48px;text-align:center;font-family:'Fredoka',system-ui,sans-serif;font-weight:600;font-size:34px}
 .tag{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--muted);margin-top:-4px}
 .tag.good{color:var(--green)}

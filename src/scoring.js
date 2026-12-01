@@ -29,6 +29,13 @@ export function received(r, p, h) {
   return Math.floor(hcp / n) + (rank < hcp % n ? 1 : 0);
 }
 
+// The highest score worth entering on a hole. In Stableford that's net double bogey (par + 2 +
+// the player's handicap strokes there): it already scores 0 points, so players pick up.
+export const MAX_STROKES = 15;
+export function maxScore(r, p, h) {
+  return r.format === 'stableford' ? r.pars[h] + 2 + received(r, p, h) : MAX_STROKES;
+}
+
 export function stats(r, p) {
   let strokes = 0, diff = 0, pts = 0, played = 0, net = 0;
   r.pars.forEach((par, h) => {
