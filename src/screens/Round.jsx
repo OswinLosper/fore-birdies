@@ -4,7 +4,7 @@ import CodeBar from '../CodeBar.jsx';
 import Distance from '../Distance.jsx';
 import GameLines from '../GameLines.jsx';
 import { on, mulligans } from '../games.js';
-import { label, totalText, holeDone, stablefordPoints, received, pts } from '../scoring.js';
+import { label, totalText, holeDone, stablefordPoints, received, pts, maxScore } from '../scoring.js';
 
 // A score of null means "not entered yet". It shows as par, but is only saved when the
 // player taps + or -, or when the group moves on with "Next hole" / "Finish round".
@@ -25,7 +25,7 @@ export default function Round({ round: r, me, bag, onChange, onNext, onExit, onC
   function step(p, delta) {
     onChange((x) => {
       const s = x.scores[p][h] ?? par;
-      x.scores[p][h] = Math.min(15, Math.max(1, s + delta));
+      x.scores[p][h] = Math.min(maxScore(x, p, h), Math.max(1, s + delta));
       if (x.cheered) x.cheered[h] = false;
     });
   }
@@ -85,12 +85,13 @@ export default function Round({ round: r, me, bag, onChange, onNext, onExit, onC
               <div className="stepper">
                 <button type="button" aria-label={'One less stroke for ' + name} onClick={() => step(p, -1)}>{'−'}</button>
                 <span className={'score' + (pending ? ' pending' : '')} aria-label={name + (pending ? ' not entered, showing par ' : ' scored ') + s}>{s}</span>
-                <button type="button" aria-label={'One more stroke for ' + name} onClick={() => step(p, 1)}>+</button>
+                <button type="button" aria-label={'One more stroke for ' + name} disabled={s >= maxScore(r, p, h)} onClick={() => step(p, 1)}>+</button>
               </div>
               <div className={'tag' + (!pending && s < par ? ' good' : '')}>
                 {pending
                   ? 'Par unless you change it'
                   : label(s, par) + (r.format === 'stableford' ? ', ' + pts(stablefordPoints(s, par, extra)) : extra ? ', net ' + (s - extra) : '')}
+                {!pending && r.format === 'stableford' && s >= maxScore(r, p, h) && <span className="changed">Pick up: no more points on this hole</span>}
                 {other && <span className="changed">Changed by {other}</span>}
               </div>
               {mulls && (() => {
