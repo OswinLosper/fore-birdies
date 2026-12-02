@@ -104,3 +104,28 @@ test('by course: rounds, average, best and best and worst holes', () => {
   assert.deepEqual(bell.worstHoles.map((x) => x.hole), [3, 2, 9]);
   assert.equal(miln.rounds, 1);
 });
+
+test('roundHighlights: one round from the scores', async () => {
+  const { roundHighlights } = await import('./stats.js');
+  const pars = [4, 4, 3, 5, 4, 4, 3, 5, 4, 4, 4, 3, 5, 4, 4, 3, 5, 4];
+  const si = [7, 3, 15, 1, 11, 5, 17, 9, 13, 8, 4, 16, 2, 12, 6, 18, 10, 14];
+  const s = [5, 6, 5, 6, 3, 5, 5, 5, 7, 5, 6, 7, 5, 5, 3, 6, 4, 4];
+  const r = { pars, si, scores: { 0: s } };
+  const x = roundHighlights(r, 0);
+  assert.equal(x.holes, 18);
+  assert.deepEqual(x.kinds, { eagle: 0, birdie: 3, par: 3, bogey: 5, double: 7 });
+  assert.equal(x.byPar[3], (5 + 5 + 7 + 6) / 4);
+  // Hole 5 (par 4, SI 11) and 17 (par 5, SI 10) are birdies; 15 is par 4 birdie SI 6: the hardest wins.
+  assert.equal(x.best.hole, 15);
+  assert.deepEqual(x.front, { strokes: 47, diff: 11, holes: 9 });
+  assert.deepEqual(x.back, { strokes: 45, diff: 9, holes: 9 });
+});
+
+test('roundHighlights: skips holes not played, no halves on 9 holes', async () => {
+  const { roundHighlights } = await import('./stats.js');
+  const r = { pars: [4, 4, 4, 4, 4, 4, 4, 4, 4], si: null, scores: { 0: [4, 5, null, 3, 4, 4, 4, 4, 4] } };
+  const x = roundHighlights(r, 0);
+  assert.equal(x.holes, 8);
+  assert.equal(x.best.hole, 4);
+  assert.equal(x.front, null);
+});

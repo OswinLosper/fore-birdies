@@ -342,3 +342,9 @@ tr.pts-row td:first-child { font-weight: 700; font-size: 12px; color: var(--mute
 .cm-green.on { background: #F2C230; border-color: #fff; transform: scale(1.2); }
 .hm-top .hm-hole { pointer-events: auto; }
 .version{margin-top:28px;text-align:center;font-size:12px;color:var(--muted)}
+.share-pick{display:grid;gap:8px;text-align:center}
+.share-pick .seg button{min-height:52px}
+.photo-pick{display:flex;align-items:center;justify-content:center;min-height:52px;border:2px dashed var(--line);border-radius:26px;font-weight:800;cursor:pointer;color:var(--ink)}
+.photo-pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photo-pick:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.tiles-1{grid-template-columns:1fr}

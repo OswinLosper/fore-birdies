@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { cardFile, loadPhoto } from '../card.js';
 import Header from '../Header.jsx';
 import { saveUi } from '../data.js';
 import { strangers } from '../mates.js';
+import { roundHighlights, KINDS, KIND_NAMES } from '../stats.js';
 import { GameResults } from '../GameLines.jsx';
 import { gamesText } from '../games.js';
 import { leaderboard, shareText, toPar, stats, fmtDate, hasHcp, received, pts, siComplete, stablefordPoints } from '../scoring.js';
@@ -13,7 +15,23 @@ export default function Summary({ round: r, starter, user, mates, crews, onAddMa
   const net = hasHcp(r);
   const rows = leaderboard(r);
   const text = [shareText(r), ...gamesText(r)].join('\n');
-  const hasShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const me = r.claims?.[user.uid];
+  const [photo, setPhoto] = useState(null);
+  const pics = useCards(r, me, photo);
+  const [picking, setPicking] = useState(false);
+  async function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const img = await loadPhoto(file);
+    if (img) setPhoto(img);
+  }
+  // The pictures are made ahead, so the share sheet opens straight from the tap (iPhones insist).
+  function sharePic(file) {
+    setPicking(false);
+    if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: 'Fore Birdies' }).catch(() => {});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+  }
 
   return (
     <>
@@ -44,17 +62,41 @@ export default function Summary({ round: r, starter, user, mates, crews, onAddMa
         {starter && r.done && !user.guest && <NewMates round={r} user={user} mates={mates} crews={crews} onAdd={onAddMate} />}
         <GameResults round={r} />
         <div className="stack">
-          {hasShare && (
+          {pics.all && !picking && (
             <button className="btn btn-accent btn-block" type="button"
-              onClick={() => navigator.share({ title: 'Fore Birdies', text }).catch(() => {})}>
-              Share result
+              onClick={() => setPicking(true)}>
+              Share scorecard
             </button>
           )}
-          <a className={'btn btn-block ' + (hasShare ? 'btn-ghost' : 'btn-accent')}
+          {picking && (
+            <div className="share-pick" role="group" aria-label="Share your scorecard">
+              <label className="photo-pick">
+                <input type="file" accept="image/*" onChange={pickPhoto} />
+                {photo ? <>Photo added: tap to change</> : <>＋ Add a photo from the round</>}
+              </label>
+              {photo && <button className="btn-text" type="button" onClick={() => setPhoto(null)}>Remove the photo</button>}
+              {pics.photo !== photo ? (
+                <p className="hint">Getting the card ready…</p>
+              ) : pics.mine ? (
+                <>
+                  <p className="hint">Share whose scores?</p>
+                  <div className="seg">
+                    <button type="button" onClick={() => sharePic(pics.all)}>Everyone’s</button>
+                    <button type="button" onClick={() => sharePic(pics.mine)}>Just mine</button>
+                  </div>
+                </>
+              ) : (
+                <button className="btn btn-accent btn-block" type="button" onClick={() => sharePic(pics.all)}>Share</button>
+              )}
+              <button className="btn-text" type="button" onClick={() => setPicking(false)}>Cancel</button>
+            </div>
+          )}
+          <a className="btn btn-block btn-ghost"
             href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noopener">
             Send on WhatsApp
           </a>
         </div>
+        <RoundStats round={r} start={me ?? rows[0]?.p ?? 0} />
         <section className="section">
           <h2>Scorecard</h2>
           <div className="table-box">
@@ -155,5 +197,75 @@ function NewMates({ round: r, user, mates, crews, onAdd }) {
         <button className="btn btn-ghost" type="button" onClick={notNow}>Not now</button>
       </div>
     </div>
+  );
+}
+
+// The scorecard pictures for sharing: everyone's, and yours if you're one of the players, with
+// your photo behind them if you added one. Made again whenever a score or the photo changes, so
+// they're ready the moment Share is tapped.
+function useCards(r, me, photo) {
+  const [pics, setPics] = useState({});
+  const key = JSON.stringify([r.course, r.pars, r.scores, r.hcps, r.players, r.format, r.si]);
+  useEffect(() => {
+    let live = true;
+    Promise.all([cardFile(r, 'all', null, photo), me != null ? cardFile(r, 'mine', me, photo) : null])
+      .then(([all, mine]) => { if (live) setPics({ all, mine: r.players.length > 1 ? mine : null, photo }); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [key, me, photo]);
+  return pics;
+}
+
+const one = (x) => (Math.round(x * 10) / 10).toFixed(1);
+const signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+const PAR_NAMES = { 3: 'Par 3s', 4: 'Par 4s', 5: 'Par 5s' };
+const HOLE_NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' };
+
+// This round's stats for one player, from the scores alone: best hole, front and back nine,
+// how the holes went, and par 3/4/5 averages. Tap a name to see another player's.
+function RoundStats({ round: r, start }) {
+  const [p, setP] = useState(start);
+  const x = roundHighlights(r, p);
+  if (!x.holes) return null;
+  const best = x.best && (x.best.s === 1 ? 'Hole in one' : HOLE_NAMES[x.best.d] || (x.best.d > 0 ? signed(x.best.d) : 'Under par'));
+  return (
+    <section className="section stats stack">
+      <h2>Round stats</h2>
+      {r.players.length > 1 && (
+        <div className="chips" role="group" aria-label="Whose stats">
+          {r.players.map((name, i) => (
+            <button key={i} className="chip" type="button" aria-pressed={i === p} onClick={() => setP(i)}>{name}</button>
+          ))}
+        </div>
+      )}
+      <div className={'tiles' + (x.front ? ' tiles-3' : '')}>
+        {x.best && <div className="tile centre"><span className="lbl">Best hole</span><b>{x.best.hole}</b><small>{best}</small></div>}
+        {x.front && <div className="tile centre"><span className="lbl">Front 9</span><b>{x.front.strokes}</b><small>{toPar(x.front.diff)}</small></div>}
+        {x.back && <div className="tile centre"><span className="lbl">Back 9</span><b>{x.back.strokes}</b><small>{toPar(x.back.diff)}</small></div>}
+      </div>
+      <div className="card stack">
+        <h3>How the holes went</h3>
+        <div className="kinds">
+          {KINDS.filter((k) => k !== 'eagle' || x.kinds.eagle).map((k) => {
+            const n = x.kinds[k];
+            return (
+              <div key={k} className="kind">
+                <span>{KIND_NAMES[k]}</span>
+                <span className="track" aria-hidden="true"><span className={'fill ' + k} style={{ width: Math.round((n / x.holes) * 100) + '%' }} /></span>
+                <span className="pct">{n}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="hint">Holes, by strokes to par before handicaps.</p>
+      </div>
+      {Object.keys(x.byPar).length > 0 && (
+        <div className={'tiles tiles-' + Object.keys(x.byPar).length}>
+          {Object.entries(x.byPar).map(([par, a]) => (
+            <div key={par} className="tile centre"><span className="lbl">{PAR_NAMES[par]}</span><b>{one(a)}</b><small>{(a - par > 0 ? '+' : a - par < 0 ? '−' : '') + one(Math.abs(a - par))} average</small></div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

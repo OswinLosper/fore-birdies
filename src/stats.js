@@ -212,3 +212,38 @@ export function headToHead(mine) {
 export function recordText(m) {
   return (m.won !== m.lost ? 'You ' : '') + m.won + ' – ' + m.lost + (m.tied ? ' · ' + m.tied + (m.tied === 1 ? ' tie' : ' ties') : '');
 }
+
+// One player's round, from the scores alone: how the holes went, par 3/4/5 averages, the best
+// hole, and front against back nine. Holes without a score are left out.
+export function roundHighlights(r, p) {
+  const kinds = Object.fromEntries(KINDS.map((k) => [k, 0]));
+  const byPar = { 3: [], 4: [], 5: [] };
+  let holes = 0, bestHole = null;
+  r.pars.forEach((par, h) => {
+    const s = r.scores[p][h];
+    if (s == null) return;
+    const d = s - par;
+    kinds[kind(d)]++;
+    holes++;
+    if (byPar[par]) byPar[par].push(s);
+    // Best: furthest under par; on a tie, the harder hole (lower stroke index), then the earlier.
+    const si = r.si?.[h] ?? 99;
+    if (!bestHole || d < bestHole.d || (d === bestHole.d && si < bestHole.si)) bestHole = { hole: h + 1, s, par, d, si };
+  });
+  const half = (from, to) => {
+    let strokes = 0, diff = 0, n = 0;
+    for (let h = from; h < to; h++) {
+      const s = r.scores[p][h];
+      if (s != null) { strokes += s; diff += s - r.pars[h]; n++; }
+    }
+    return n ? { strokes, diff, holes: n } : null;
+  };
+  return {
+    holes,
+    kinds,
+    byPar: Object.fromEntries(Object.entries(byPar).filter(([, xs]) => xs.length).map(([par, xs]) => [par, avg(xs)])),
+    best: bestHole && { hole: bestHole.hole, s: bestHole.s, par: bestHole.par, d: bestHole.d },
+    front: r.pars.length === 18 ? half(0, 9) : null,
+    back: r.pars.length === 18 ? half(9, 18) : null,
+  };
+}
