@@ -262,7 +262,7 @@ function RoundStats({ round: r, start }) {
       {Object.keys(x.byPar).length > 0 && (
         <div className={'tiles tiles-' + Object.keys(x.byPar).length}>
           {Object.entries(x.byPar).map(([par, a]) => (
-            <div key={par} className="tile centre"><span className="lbl">{PAR_NAMES[par]}</span><b>{one(a)}</b><small>{(a - par > 0 ? '+' : a - par < 0 ? '−' : '') + one(Math.abs(a - par))} average</small></div>
+            <div key={par} className="tile centre"><span className="lbl">{PAR_NAMES[par]}</span><b>{one(a)}</b><small>{Math.round((a - par) * 10) === 0 ? 'Level par' : (a - par > 0 ? '+' : '−') + one(Math.abs(a - par)) + ' average'}</small></div>
           ))}
         </div>
       )}

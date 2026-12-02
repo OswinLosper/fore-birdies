@@ -11,11 +11,13 @@ const GREEN = '#1F5D3A', DARK = '#143D26', YELLOW = '#F2C230', WHITE = '#FFFFFF'
 const BG = '#FFFFFF';
 // Two looks: white with the logo behind, or your own photo from the round darkened, with white text.
 const LOOKS = {
-  light: { INK: '#1C2A21', SOFT: '#5B6B60', LINE: '#DCE4DD', ACC: GREEN, CIRC: GREEN, HIL: GREEN, BADGE: '#E3EEE6' },
-  photo: { INK: WHITE, SOFT: 'rgba(255,255,255,0.82)', LINE: 'rgba(255,255,255,0.35)', ACC: WHITE, CIRC: YELLOW, HIL: YELLOW, BADGE: 'rgba(255,255,255,0.2)' },
+  light: { INK: '#1C2A21', SOFT: '#5B6B60', LINE: '#DCE4DD', ACC: GREEN, CIRC: GREEN, HIL: GREEN, BADGE: '#E3EEE6',
+    TILE: 'rgba(243,246,241,0.92)', TRACK: '#E3EEE6', BARS: { eagle: YELLOW, birdie: YELLOW, par: GREEN, bogey: 'rgba(31,93,58,0.6)', double: '#B5452A' } },
+  photo: { INK: WHITE, SOFT: 'rgba(255,255,255,0.82)', LINE: 'rgba(255,255,255,0.35)', ACC: WHITE, CIRC: YELLOW, HIL: YELLOW, BADGE: 'rgba(255,255,255,0.2)',
+    TILE: 'rgba(255,255,255,0.12)', TRACK: 'rgba(255,255,255,0.18)', BARS: { eagle: YELLOW, birdie: YELLOW, par: WHITE, bogey: 'rgba(255,255,255,0.6)', double: '#F08A6C' } },
 };
-let INK, SOFT, LINE, ACC, CIRC, HIL, BADGE;
-function look(name) { ({ INK, SOFT, LINE, ACC, CIRC, HIL, BADGE } = LOOKS[name]); }
+let INK, SOFT, LINE, ACC, CIRC, HIL, BADGE, TILE, TRACK, BARS;
+function look(name) { ({ INK, SOFT, LINE, ACC, CIRC, HIL, BADGE, TILE, TRACK, BARS } = LOOKS[name]); }
 look('light');
 const HEAD = "'Fredoka', system-ui, -apple-system, sans-serif";
 const BODY = "'Nunito', system-ui, -apple-system, sans-serif";
@@ -227,16 +229,74 @@ export function statLines(r, p) {
   return [counts.join('   ·   '), avgs.join('   ·   ')];
 }
 
-function statStrip(ctx, r, p, y) {
+function statStrip(ctx, r, p, y, line = true) {
   const lines = statLines(r, p);
   if (!lines) return;
-  ctx.strokeStyle = LINE; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+  if (line) { ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); }
   ctx.textAlign = 'center';
   ctx.fillStyle = INK; ctx.font = '800 28px ' + BODY;
   ctx.fillText(fit(ctx, lines[0], W - PAD * 2), W / 2, y + 52);
   ctx.fillStyle = SOFT; ctx.font = '700 24px ' + BODY;
   ctx.fillText(fit(ctx, lines[1], W - PAD * 2), W / 2, y + 94);
+}
+
+// The Round stats section from the round-finished screen, drawn under your holes on "Just mine":
+// best hole and the two nines as tiles, how the holes went as bars, par 3/4/5 averages as tiles.
+const TILE_H = 160, GAP = 22, BAR_ROW = 52;
+const HOLE_NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' };
+const KIND_LABELS = { eagle: 'Eagle +', birdie: 'Birdie', par: 'Par', bogey: 'Bogey', double: 'Double +' };
+const oneDp = (x) => (Math.round(x * 10) / 10).toFixed(1);
+
+function statsLayout(r, p) {
+  const x = roundHighlights(r, p);
+  if (!x.holes) return null;
+  const top = [];
+  if (x.best) top.push(['Best hole', String(x.best.hole), x.best.s === 1 ? 'Hole in one' : HOLE_NAMES[x.best.d] || toPar(x.best.d)]);
+  if (x.front) top.push(['Front 9', String(x.front.strokes), toPar(x.front.diff)]);
+  if (x.back) top.push(['Back 9', String(x.back.strokes), toPar(x.back.diff)]);
+  const kinds = ['eagle', 'birdie', 'par', 'bogey', 'double'].filter((k) => k !== 'eagle' || x.kinds.eagle);
+  const vsPar = (d) => (Math.round(d * 10) === 0 ? 'Level par' : (d > 0 ? '+' : '−') + oneDp(Math.abs(d)) + ' average');
+  const pars = Object.entries(x.byPar).map(([par, a]) => ['Par ' + par + 's', oneDp(a), vsPar(a - par)]);
+  const height = TILE_H + GAP + 70 + kinds.length * BAR_ROW + 20 + GAP + (pars.length ? TILE_H + GAP : 0);
+  return { x, top, kinds, pars, height };
+}
+
+function tiles(ctx, list, y) {
+  const w = (W - PAD * 2 - GAP * (list.length - 1)) / list.length;
+  list.forEach(([label, big, small], i) => {
+    const x = PAD + i * (w + GAP);
+    ctx.fillStyle = TILE; rr(ctx, x, y, w, TILE_H, 28); ctx.fill();
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; rr(ctx, x, y, w, TILE_H, 28); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = SOFT; ctx.font = '800 24px ' + BODY; ctx.fillText(label, x + w / 2, y + 42);
+    ctx.fillStyle = INK; ctx.font = '600 54px ' + HEAD; ctx.fillText(big, x + w / 2, y + 102);
+    ctx.fillStyle = SOFT; ctx.font = '700 22px ' + BODY; ctx.fillText(small, x + w / 2, y + 136);
+  });
+}
+
+function fullStats(ctx, r, p, y) {
+  const L = statsLayout(r, p);
+  if (!L) return;
+  tiles(ctx, L.top, y);
+  let by = y + TILE_H + GAP;
+  const boxH = 70 + L.kinds.length * BAR_ROW + 20;
+  ctx.fillStyle = TILE; rr(ctx, PAD, by, W - PAD * 2, boxH, 28); ctx.fill();
+  ctx.strokeStyle = LINE; ctx.lineWidth = 2; rr(ctx, PAD, by, W - PAD * 2, boxH, 28); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '600 32px ' + HEAD;
+  ctx.fillText('How the holes went', PAD + 30, by + 52);
+  const trackX = PAD + 200, trackW = W - PAD * 2 - 200 - 90;
+  L.kinds.forEach((k, i) => {
+    const ry = by + 70 + i * BAR_ROW + BAR_ROW / 2;
+    const n = L.x.kinds[k];
+    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '800 26px ' + BODY; ctx.textBaseline = 'middle';
+    ctx.fillText(KIND_LABELS[k], PAD + 30, ry);
+    ctx.fillStyle = TRACK; rr(ctx, trackX, ry - 10, trackW, 20, 10); ctx.fill();
+    if (n) { ctx.fillStyle = BARS[k]; rr(ctx, trackX, ry - 10, Math.max(20, trackW * (n / L.x.holes)), 20, 10); ctx.fill(); }
+    ctx.textAlign = 'right'; ctx.fillStyle = SOFT; ctx.fillText(String(n), W - PAD - 30, ry);
+    ctx.textBaseline = 'alphabetic';
+  });
+  by += boxH + GAP;
+  if (L.pars.length) tiles(ctx, L.pars, by);
 }
 
 // Draws the card on a canvas and returns it. who: 'mine' (with p) or 'all'.
@@ -246,7 +306,9 @@ export function drawCard(canvas, r, who, p, photo = null) {
   const rowsH = Math.ceil(r.pars.length / 9) * cell * 1.35;
   const board = leaderboard(r);
   const single = who === 'mine';
-  const h = single ? 300 + 40 + rowsH + 130 + 170 : 330 + board.length * (110 + rowsH + 40) + 150;
+  const statsH = single ? statsLayout(r, p)?.height || 0 : 0;
+  const stripH = 104;
+  const h = single ? 300 + 40 + rowsH + 24 + statsH + 150 : 330 + board.length * (110 + rowsH + stripH + 30) + 150;
   canvas.width = W; canvas.height = Math.round(h);
   look(photo ? 'photo' : 'light');
   if (photo) photoBackground(ctx, h, photo); else background(ctx, h);
@@ -260,7 +322,7 @@ export function drawCard(canvas, r, who, p, photo = null) {
     const hcp = hasHcp(r) ? '   ·   Hcp ' + (r.hcps[p] || 0) : '';
     ctx.fillText(fit(ctx, (r.players[p] || '') + hcp, W - PAD * 2 - 330), PAD, 296);
     holeRows(ctx, r, p, 340, cell);
-    statStrip(ctx, r, p, 340 + rowsH + 6);
+    fullStats(ctx, r, p, 340 + rowsH + 24);
   } else {
     courseLine(ctx, r, 200, W - PAD * 2);
     let y = 330;
@@ -287,7 +349,8 @@ export function drawCard(canvas, r, who, p, photo = null) {
       ctx.font = '700 24px ' + BODY; ctx.fillStyle = SOFT;
       ctx.fillText((hcp ? 'Hcp' + hcp + '  ·  ' : '') + t.small, PAD + 70 + nameW + 16, y + 70);
       holeRows(ctx, r, x.p, y + 108, cell);
-      y += 110 + rowsH + 40;
+      statStrip(ctx, r, x.p, y + 108 + rowsH - 12, false);
+      y += 110 + rowsH + stripH + 30;
     });
   }
   key(ctx, h - 104);
