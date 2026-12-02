@@ -33,7 +33,7 @@ const CHIP_X = (
 export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, onRemoveCourse, onMates }) {
   const [d, setD] = useState(() => ({
     courseId: null, courseRef: null, course: '', pars: fill(18, 4), si: fill(18, null), format: 'stroke',
-    players: [you || 'You', ''], hcps: [loadHcps()[(you || '').toLowerCase()] ?? null, null],
+    players: [you || 'You', ''], hcps: [loadHcps()[(you || '').toLowerCase()] || null, null],
     // Side games switched on, and each player's better ball team (null = paired in order).
     games: {}, team: [null, null], mulls: {},
     // The crew picked last, so the end of the round can offer to add new faces to it.
@@ -106,11 +106,12 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
     setNear(list.map((c) => ({ ...c, away: metres(here, [c.lat, c.lon]) }))
       .filter((c) => c.away < 50000).sort((a, b) => a.away - b.away).slice(0, 5));
   }
-  // Typing a name this phone has seen before fills in that player's handicap.
+  // Typing a name this phone has seen before fills in that player's handicap. A saved 0 means no
+  // handicap, so the box stays empty: only a 0 typed in this round shows as 0.
   function setPlayer(i, v) {
     const players = d.players.slice(); players[i] = v;
     const known = loadHcps()[v.trim().toLowerCase()];
-    const hcps = d.hcps.slice(); if (known != null) hcps[i] = known;
+    const hcps = d.hcps.slice(); if (known != null) hcps[i] = known || null;
     set({ players, hcps });
   }
   // Mates and crews: tapping adds them to the players with their handicaps, tapping again takes them off.
@@ -121,8 +122,8 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
     people.forEach((m) => {
       if (players.some((p, i) => i > 0 && sameName(p, m.name))) return;
       const empty = players.findIndex((p, i) => i > 0 && !p.trim());
-      if (empty >= 0) { players[empty] = m.name; hcps[empty] = m.hcp || 0; return; }
-      if (players.length < 8) { players.push(m.name); hcps.push(m.hcp || 0); team.push(null); }
+      if (empty >= 0) { players[empty] = m.name; hcps[empty] = m.hcp || null; return; }
+      if (players.length < 8) { players.push(m.name); hcps.push(m.hcp || null); team.push(null); }
     });
     return { ...old, players, hcps, team };
   }
@@ -301,7 +302,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
               <div className="chips">
                 {yourMates.map((m) => (
                   <button key={m.id} className="chip" type="button" aria-pressed={onCard(m.name)} onClick={() => tapMate(m)}>
-                    {m.name} <small>{m.hcp || 0}</small>
+                    {m.name}{m.hcp > 0 && <> <small>{m.hcp}</small></>}
                   </button>
                 ))}
               </div>
