@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { startUpdates } from './update.js';
+
+startUpdates();
 
 const root = createRoot(document.getElementById('root'));
 
