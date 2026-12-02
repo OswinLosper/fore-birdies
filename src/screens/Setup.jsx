@@ -33,7 +33,7 @@ const CHIP_X = (
 export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, onRemoveCourse, onMates }) {
   const [d, setD] = useState(() => ({
     courseId: null, courseRef: null, course: '', pars: fill(18, 4), si: fill(18, null), format: 'stroke',
-    players: [you || 'You', ''], hcps: [loadHcps()[(you || '').toLowerCase()] || 0, 0],
+    players: [you || 'You', ''], hcps: [loadHcps()[(you || '').toLowerCase()] ?? null, null],
     // Side games switched on, and each player's better ball team (null = paired in order).
     games: {}, team: [null, null], mulls: {},
     // The crew picked last, so the end of the round can offer to add new faces to it.
@@ -93,9 +93,10 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
   function setSi(i, v) {
     const si = d.si.slice(); si[i] = siOf(v); set({ si });
   }
+  // A box left empty is null and a typed 0 stays 0, so the 0 shows. Both count as no handicap.
   function setHcp(i, v) {
     const n = parseInt(v, 10);
-    const hcps = d.hcps.slice(); hcps[i] = n >= 0 ? Math.min(54, n) : 0; set({ hcps });
+    const hcps = d.hcps.slice(); hcps[i] = n >= 0 ? Math.min(54, n) : null; set({ hcps });
   }
   async function findNear() {
     setFinding(true);
@@ -129,7 +130,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
     const keep = old.players.map((p, i) => i === 0 || !names.some((n) => sameName(p, n)));
     const players = old.players.filter((_, i) => keep[i]);
     // Always leave an empty row to type someone into.
-    if (players.length === 1) return { ...old, players: [players[0], ''], hcps: [old.hcps[0], 0], team: [null, null] };
+    if (players.length === 1) return { ...old, players: [players[0], ''], hcps: [old.hcps[0], null], team: [null, null] };
     return { ...old, players, hcps: old.hcps.filter((_, i) => keep[i]), team: old.team.filter((_, i) => keep[i]) };
   }
   const yourMates = mates.filter((m) => !sameName(m.name, you || ''));
@@ -319,7 +320,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
                 onChange={(e) => setPlayer(i, e.target.value)} />
               <input type="text" className="hcp" inputMode="numeric" maxLength={2} placeholder="Hcp"
                 aria-label={'Playing handicap for ' + (name || 'player ' + (i + 1))}
-                value={d.hcps[i] || ''} onChange={(e) => setHcp(i, e.target.value)} />
+                value={d.hcps[i] ?? ''} onChange={(e) => setHcp(i, e.target.value)} />
               {d.players.length > 1 && (
                 <button className="icon-btn" type="button" aria-label={'Remove player ' + (i + 1)}
                   onClick={() => set({ players: d.players.filter((_, j) => j !== i), hcps: d.hcps.filter((_, j) => j !== i), team: d.team.filter((_, j) => j !== i) })}>
@@ -329,7 +330,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
             </div>
           ))}
           {d.players.length < 8 && (
-            <button className="btn btn-ghost" type="button" onClick={() => { focusNew.current = true; set({ players: d.players.concat(''), hcps: d.hcps.concat(0), team: d.team.concat(null) }); }}>Add player</button>
+            <button className="btn btn-ghost" type="button" onClick={() => { focusNew.current = true; set({ players: d.players.concat(''), hcps: d.hcps.concat(null), team: d.team.concat(null) }); }}>Add player</button>
           )}
           {typedNew.length > 0 && (
             <label className="toggle">
