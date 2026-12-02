@@ -63,7 +63,7 @@ export default function Mates({ user, mates, crews, onAsk }) {
                 <button key={m.id} className="item" type="button" onClick={() => open({ mate: m.id })}>
                   <span>
                     <strong>{m.name}</strong>
-                    <small>Handicap {m.hcp || 0}{in_.length ? ' · ' + in_.join(', ') : ''}</small>
+                    <small>{m.hcp ? 'Handicap ' + m.hcp : 'No handicap'}{in_.length ? ' · ' + in_.join(', ') : ''}</small>
                   </span>
                   <span className="chev" aria-hidden="true">›</span>
                 </button>
@@ -139,7 +139,7 @@ function CrewPage({ user, crew, mates, onAsk, onBack }) {
 
 function MatePage({ user, mate, mates, crews, onAsk, onBack }) {
   const [name, setName] = useState(mate?.name || '');
-  const [hcp, setHcp] = useState(mate?.hcp ?? null);
+  const [hcp, setHcp] = useState(mate?.hcp || null);
   const [inCrews, setInCrews] = useState(() => crews.filter((c) => mate && c.members.includes(mate.id)).map((c) => c.id));
   const [error, setError] = useState('');
 
@@ -172,7 +172,7 @@ function MatePage({ user, mate, mates, crews, onAsk, onBack }) {
           <input type="text" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="field">Playing handicap
-          <input type="text" className="hcp" inputMode="numeric" maxLength={2} placeholder="0"
+          <input type="text" className="hcp" inputMode="numeric" maxLength={2}
             value={hcp ?? ''} onChange={(e) => setHcp(hcpOf(e.target.value))} />
         </label>
         {crews.length > 0 && (
