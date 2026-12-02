@@ -90,6 +90,7 @@ export default function Home({ rounds, user, photo, onNew, onJoin, onOpen, onSta
           </div>
         )}
       </section>
+      <p className="version">Version {__APP_VERSION__}</p>
     </>
   );
 }

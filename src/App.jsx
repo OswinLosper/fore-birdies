@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { watchUser, finishLinkSignIn, logOut } from './auth.js';
 import { load, uid } from './storage.js';
+import { onUpdateReady } from './update.js';
 import {
   watchRounds, watchCourses, saveCourse, deleteCourse, newRoundId, newCode, createRound, saveRoundChanges, deleteRoundDoc,
   importLocal, saveUi, leaveRound, watchMates, watchCrews, saveMate, newId, setInCrew, watchBag, watchPhoto,
@@ -110,6 +111,12 @@ export default function App() {
   }, [user?.email]);
 
   function go(v) { setView(v); window.scrollTo(0, 0); }
+
+  // A new version is downloaded and ready: switch to it, but only on Home, where a reload loses
+  // nothing. Mid-round, in setup or anywhere else it waits until the player is back on Home.
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => onUpdateReady(() => setUpdateReady(true)), []);
+  useEffect(() => { if (updateReady && view === 'home') window.location.reload(); }, [updateReady, view]);
 
   // Copy, change, then save only what changed. The new copy is used straight away,
   // before Firebase reports it back.

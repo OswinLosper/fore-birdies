@@ -1,8 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+// The version shown at the bottom of Home: the day it was built (South African time) and the
+// commit it was built from, so you can tell at a glance whether a phone has the latest.
+function version() {
+  let sha = process.env.VERCEL_GIT_COMMIT_SHA || '';
+  if (!sha) { try { sha = execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { sha = ''; } }
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(new Date()).replaceAll('-', '.');
+  return sha ? day + ' · ' + sha.slice(0, 7) : day;
+}
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version()) },
   plugins: [
     react(),
     VitePWA({
