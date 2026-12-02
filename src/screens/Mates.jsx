@@ -88,7 +88,8 @@ function Switch({ label, on, onChange }) {
   );
 }
 
-const hcpOf = (v) => { const n = parseInt(v, 10); return n >= 0 ? Math.min(54, n) : 0; };
+// Empty is null so a typed 0 still shows; it's saved as 0 either way.
+const hcpOf = (v) => { const n = parseInt(v, 10); return n >= 0 ? Math.min(54, n) : null; };
 
 function CrewPage({ user, crew, mates, onAsk, onBack }) {
   const [name, setName] = useState(crew?.name || '');
@@ -138,7 +139,7 @@ function CrewPage({ user, crew, mates, onAsk, onBack }) {
 
 function MatePage({ user, mate, mates, crews, onAsk, onBack }) {
   const [name, setName] = useState(mate?.name || '');
-  const [hcp, setHcp] = useState(mate?.hcp || 0);
+  const [hcp, setHcp] = useState(mate?.hcp ?? null);
   const [inCrews, setInCrews] = useState(() => crews.filter((c) => mate && c.members.includes(mate.id)).map((c) => c.id));
   const [error, setError] = useState('');
 
@@ -147,7 +148,7 @@ function MatePage({ user, mate, mates, crews, onAsk, onBack }) {
     const taken = nameTaken(mates, name, user.name, mate?.id);
     if (taken) { setError(taken); return; }
     const id = mate?.id || newId(user.uid, 'mates');
-    saveMate(user.uid, { id, name: name.trim(), hcp });
+    saveMate(user.uid, { id, name: name.trim(), hcp: hcp || 0 });
     crews.forEach((c) => {
       const want = inCrews.includes(c.id);
       if (want !== c.members.includes(id)) setInCrew(user.uid, c.id, id, want);
@@ -172,7 +173,7 @@ function MatePage({ user, mate, mates, crews, onAsk, onBack }) {
         </label>
         <label className="field">Playing handicap
           <input type="text" className="hcp" inputMode="numeric" maxLength={2} placeholder="0"
-            value={hcp || ''} onChange={(e) => setHcp(hcpOf(e.target.value))} />
+            value={hcp ?? ''} onChange={(e) => setHcp(hcpOf(e.target.value))} />
         </label>
         {crews.length > 0 && (
           <div className="card">
