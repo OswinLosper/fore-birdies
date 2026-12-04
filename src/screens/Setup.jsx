@@ -40,6 +40,9 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
     crew: null, saveNew: true,
   }));
   const [help, setHelp] = useState(null);
+  // The par and stroke index grids, and the side games, stay folded until tapped open.
+  const [showHoles, setShowHoles] = useState(false);
+  const [showGames, setShowGames] = useState(false);
   const [error, setError] = useState('');
   // The South African course list, and the courses near you once you ask.
   const [list, setList] = useState([]);
@@ -181,6 +184,41 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
   const q = d.course.trim().toLowerCase();
   const matches = !d.courseRef && !d.courseId && q.length >= 2
     ? list.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 6) : [];
+  // A course typed in that isn't saved or on the list needs its pars filled in, so its grids open.
+  const newCourse = q.length > 0 && !d.courseId && !d.courseRef && !matches.length;
+  const holesSummary = 'Par ' + totalPar + ' · ' + (siDone ? 'stroke index set' : siGiven.length ? 'stroke index not complete' : 'no stroke index');
+  const gamesOn = GAMES.filter((g) => d.games[g] && !unavailable(g, setup));
+
+  const holeGrids = (
+    <>
+        <div className="stack">
+          <p style={{ fontWeight: 700 }}>Par for each hole</p>
+          <p className="hint">Tap a hole to switch between par 3, 4 and 5. Total par: {totalPar}.</p>
+          <div className="pars">
+            {d.pars.map((p, i) => (
+              <button key={i} className="par" type="button" data-par={p} aria-label={'Hole ' + (i + 1) + ', par ' + p} onClick={() => cyclePar(i)}>
+                <span>{i + 1}</span><b>{p}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="stack">
+          <p style={{ fontWeight: 700 }}>Stroke index</p>
+          <p className="hint">{d.si.every((x) => x != null)
+            ? 'From the scorecard. Used to give handicap strokes on the hardest holes.'
+            : 'Optional. With it, handicap strokes go on the hardest holes (1 is the hardest). It’s on the club’s scorecard.'}</p>
+          <div className="pars si">
+            {d.si.map((x, i) => (
+              <label key={i} className="par">
+                <span>{i + 1}</span>
+                <input type="text" inputMode="numeric" maxLength={2} aria-label={'Hole ' + (i + 1) + ' stroke index'}
+                  value={x ?? ''} onChange={(e) => setSi(i, e.target.value)} />
+              </label>
+            ))}
+          </div>
+        </div>
+    </>
+  );
 
   return (
     <>
@@ -243,32 +281,11 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
             <button type="button" aria-pressed={d.pars.length === 18} onClick={() => setHoles(18)}>18 holes</button>
           </div>
         </div>
-        <div className="stack">
-          <p style={{ fontWeight: 700 }}>Par for each hole</p>
-          <p className="hint">Tap a hole to switch between par 3, 4 and 5. Total par: {totalPar}.</p>
-          <div className="pars">
-            {d.pars.map((p, i) => (
-              <button key={i} className="par" type="button" data-par={p} aria-label={'Hole ' + (i + 1) + ', par ' + p} onClick={() => cyclePar(i)}>
-                <span>{i + 1}</span><b>{p}</b>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="stack">
-          <p style={{ fontWeight: 700 }}>Stroke index</p>
-          <p className="hint">{d.si.every((x) => x != null)
-            ? 'From the scorecard. Used to give handicap strokes on the hardest holes.'
-            : 'Optional. With it, handicap strokes go on the hardest holes (1 is the hardest). It’s on the club’s scorecard.'}</p>
-          <div className="pars si">
-            {d.si.map((x, i) => (
-              <label key={i} className="par">
-                <span>{i + 1}</span>
-                <input type="text" inputMode="numeric" maxLength={2} aria-label={'Hole ' + (i + 1) + ' stroke index'}
-                  value={x ?? ''} onChange={(e) => setSi(i, e.target.value)} />
-              </label>
-            ))}
-          </div>
-        </div>
+        {newCourse ? holeGrids : (
+          <Fold title="Pars and stroke index" summary={holesSummary} open={showHoles} onToggle={() => setShowHoles(!showHoles)}>
+            {holeGrids}
+          </Fold>
+        )}
         <div className="stack">
           <p style={{ fontWeight: 700 }}>Format</p>
           <div className="seg" role="group" aria-label="Scoring format">
@@ -348,8 +365,8 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
               : 'Handicaps come off each player’s total instead.'}
           </p>
         )}
-        <div className="stack">
-          <p style={{ fontWeight: 700 }}>Side games</p>
+        <Fold title="Side games" summary={gamesOn.length ? gamesOn.map((g) => GAME_NAMES[g]).join(', ') : 'None'}
+          open={showGames} onToggle={() => setShowGames(!showGames)}>
           <p className="hint">Optional, on top of the format. The app keeps the count, never money.</p>
           {GAMES.map((g) => {
             const why = unavailable(g, setup);
@@ -403,13 +420,33 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
               {teams.some((t) => t.length !== 2) && <p className="hint" role="status">Each team needs two players.</p>}
             </div>
           )}
-        </div>
+        </Fold>
         {help && <GameHelp game={help} onClose={() => setHelp(null)} />}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn btn-primary btn-block" type="button" onClick={teeOff}>Tee off</button>
         <button className="btn-text" type="button" onClick={onCancel}>Cancel</button>
       </div>
     </>
+  );
+}
+
+// A folded section: its name and what's set, tapped to open or close. Opened, it becomes one white box.
+function Fold({ title, summary, open, onToggle, children }) {
+  return (
+    <div className={'fold-box' + (open ? ' open' : '')}>
+    <button className="item fold" type="button" aria-expanded={open} onClick={onToggle}>
+      <span>
+        <strong>{title}</strong>
+        <small>{summary}</small>
+      </span>
+      <span className="fold-cue">{open ? 'Hide' : 'Edit'}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+        </svg>
+      </span>
+    </button>
+    {open && <div className="fold-body stack">{children}</div>}
+    </div>
   );
 }
 
