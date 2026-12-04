@@ -353,3 +353,10 @@ tr.pts-row td:first-child { font-weight: 700; font-size: 12px; color: var(--mute
 .fold-box.open{background:var(--surface);border:1px solid var(--line);border-radius:18px}
 .fold-box.open .fold{border:none;background:transparent}
 .fold-body{padding:0 16px 18px}
+/* Round setup: the yellow theme on the choices and boxes. */
+.seg-pick button{border:2px solid transparent}
+.seg-pick button[aria-pressed="true"]{border-color:var(--yellow)}
+.seg-yellow{border:2px solid var(--yellow)}
+.btn-yellow-line{border-color:var(--yellow)}
+.fold-box .fold{border:2px solid var(--yellow)}
+.fold-box.open{border:2px solid var(--yellow)}

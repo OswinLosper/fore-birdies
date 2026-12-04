@@ -276,7 +276,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
         )}
         <div className="stack">
           <p style={{ fontWeight: 700 }}>Holes</p>
-          <div className="seg" role="group" aria-label="Number of holes">
+          <div className="seg seg-pick" role="group" aria-label="Number of holes">
             <button type="button" aria-pressed={d.pars.length === 9} onClick={() => setHoles(9)}>9 holes</button>
             <button type="button" aria-pressed={d.pars.length === 18} onClick={() => setHoles(18)}>18 holes</button>
           </div>
@@ -288,7 +288,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
         )}
         <div className="stack">
           <p style={{ fontWeight: 700 }}>Format</p>
-          <div className="seg" role="group" aria-label="Scoring format">
+          <div className="seg seg-yellow" role="group" aria-label="Scoring format">
             <button type="button" aria-pressed={d.format === 'stroke'} onClick={() => set({ format: 'stroke' })}>Stroke play</button>
             <button type="button" aria-pressed={d.format === 'stableford'} onClick={() => set({ format: 'stableford' })}>Stableford</button>
           </div>
@@ -348,7 +348,7 @@ export default function Setup({ courses, mates, crews, you, onTeeOff, onCancel, 
             </div>
           ))}
           {d.players.length < 8 && (
-            <button className="btn btn-ghost" type="button" onClick={() => { focusNew.current = true; set({ players: d.players.concat(''), hcps: d.hcps.concat(null), team: d.team.concat(null) }); }}>Add player</button>
+            <button className="btn btn-ghost btn-yellow-line" type="button" onClick={() => { focusNew.current = true; set({ players: d.players.concat(''), hcps: d.hcps.concat(null), team: d.team.concat(null) }); }}>Add player</button>
           )}
           {typedNew.length > 0 && (
             <label className="toggle">
