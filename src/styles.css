@@ -348,3 +348,8 @@ tr.pts-row td:first-child { font-weight: 700; font-size: 12px; color: var(--mute
 .photo-pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .photo-pick:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .tiles-1{grid-template-columns:1fr}
+.fold{min-height:60px}
+.fold-cue{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:700;flex-shrink:0}
+.fold-box.open{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.fold-box.open .fold{border:none;background:transparent}
+.fold-body{padding:0 16px 18px}
